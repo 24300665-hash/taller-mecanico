@@ -12,17 +12,6 @@ window.TallerVehicleCatalog = vehicleCatalog;
 const app = createApp({
   render: () => null,
   async mounted() {
-    try {
-      const response = await fetch('/api/mode');
-      const mode = await response.json();
-      if (mode.demo) {
-        const badge = document.querySelector('#demo-mode-banner');
-        badge.hidden = false;
-        badge.textContent = mode.mensaje;
-      }
-    } catch {
-      // The current MySQL service does not expose the DEMO mode endpoint.
-    }
     await import('../app.js');
   },
 });
