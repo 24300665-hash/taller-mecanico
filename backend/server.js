@@ -9,8 +9,7 @@ const multer = require('multer');
 // la raíz del proyecto o desde otra carpeta.
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
-const DEMO_MODE = process.env.DEMO === 'true';
-const mysql = DEMO_MODE ? null : require('mysql2/promise');
+const mysql = require('mysql2/promise');
 
 const app = express();
 app.use(express.json());
@@ -20,18 +19,8 @@ const frontendRoot = fs.existsSync(path.join(productionFrontend, 'index.html'))
   : path.join(__dirname, '../frontend');
 app.use(express.static(frontendRoot));
 
-if (DEMO_MODE) {
-  const { configureDemo } = require('./demo');
-  configureDemo(app, { bcrypt, crypto, path, multer, fs });
-  app.get('*splat', (req, res, next) => {
-    if (req.path.startsWith('/api/')) return res.status(404).json({ ok: false, mensaje: `Ruta API DEMO no encontrada: ${req.method} ${req.path}` });
-    res.sendFile(path.join(frontendRoot, 'index.html'));
-  });
-  const port = Number(process.env.PORT || 3000);
-  app.listen(port, '0.0.0.0', () => console.log(`TallerPro en MODO DEMO en puerto ${port}.`));
-} else {
 if (!process.env.DB_HOST || !process.env.DB_USER || !process.env.DB_PASSWORD || !process.env.DB_NAME) {
-  console.error('Configuración MySQL incompleta. Define DB_HOST, DB_USER, DB_PASSWORD y DB_NAME; DEMO solo se activa con DEMO=true explícito.');
+  console.error('Configuración MySQL incompleta. Define DB_HOST, DB_USER, DB_PASSWORD y DB_NAME en backend/.env.');
   process.exit(1);
 }
 
@@ -909,10 +898,10 @@ app.use((error, req, res, next) => {
 initializeVehicleTable().then(initializePhaseTwoSchema)
   .then(() => {
     const port = Number(process.env.PORT || 3000);
-    app.listen(port, '0.0.0.0', () => console.log(`Servidor en http://0.0.0.0:${port}`));
+    const host = process.env.HOST || '0.0.0.0';
+    app.listen(port, host, () => console.log(`Servidor en http://${host}:${port}`));
   })
   .catch(error => {
     console.error('No se pudo preparar la tabla de vehículos en MySQL.', error.code || '');
     process.exitCode = 1;
   });
-}
